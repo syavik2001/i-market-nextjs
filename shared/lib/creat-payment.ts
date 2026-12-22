@@ -1,5 +1,5 @@
-"use server";
-
+// Not a Server Action on purpose: the amount must come from the order created on the server.
+// Import this only from server code (app/actions.ts), never through the shared/lib barrel.
 import Stripe from "stripe";
 
 interface Props {
@@ -7,7 +7,6 @@ interface Props {
 	orderId: number;
 	amount: number; // в гривнах (например, 250 = 250.00 грн)
 }
-console.log("🔥 STRIPE_SECRET_KEY", process.env.NEXT_PUBLIC_STRIPE_SECRET_KEY);
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
 	apiVersion: "2025-05-28.basil",
 });
