@@ -7,7 +7,6 @@ interface Props {
 	orderId: number;
 	amount: number; // в гривнах (например, 250 = 250.00 грн)
 }
-console.log("🔥 STRIPE_SECRET_KEY", process.env.NEXT_PUBLIC_STRIPE_SECRET_KEY);
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
 	apiVersion: "2025-05-28.basil",
 });
