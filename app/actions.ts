@@ -9,6 +9,7 @@ import { getUserSession } from "@/shared/lib/get-user-session";
 import { OrderStatus, Prisma } from "@prisma/client";
 import { hashSync } from "bcrypt";
 import { cookies } from "next/headers";
+import { randomInt } from "crypto";
 
 export async function createOrder(data: CheckoutFormValues) {
 	try {
@@ -149,6 +150,24 @@ export async function updateUserInfo(body: Prisma.UserUpdateInput) {
 	}
 }
 
+// Not exported on purpose: every export of a "use server" file is a public endpoint.
+async function sendVerificationCode(userId: number, email: string) {
+	const code = randomInt(100000, 1000000).toString();
+
+	await prisma.verificationCode.upsert({
+		where: { userId },
+		create: { userId, code },
+		// @default(now()) applies only on create; reset it so the new code is not already expired.
+		update: { code, createdAt: new Date() },
+	});
+
+	await sendEmail(
+		email,
+		"Next Pizza / 📝 Подтверждение регистрации",
+		VerificationUserTemplate({ userId, code }),
+	);
+}
+
 export async function registerUser(body: Prisma.UserCreateInput) {
 	try {
 		const user = await prisma.user.findFirst({
@@ -158,11 +177,14 @@ export async function registerUser(body: Prisma.UserCreateInput) {
 		});
 
 		if (user) {
-			if (!user.verified) {
-				throw new Error("Почта не подтверждена");
+			if (user.verified) {
+				throw new Error("Пользователь уже существует");
 			}
 
-			throw new Error("Пользователь уже существует");
+			// Unverified email: send a fresh code. Name and password stay as stored,
+			// otherwise anyone could re-register this email with their own password.
+			await sendVerificationCode(user.id, user.email);
+			return;
 		}
 
 		const createdUser = await prisma.user.create({
@@ -173,22 +195,7 @@ export async function registerUser(body: Prisma.UserCreateInput) {
 			},
 		});
 
-		const code = Math.floor(100000 + Math.random() * 900000).toString();
-
-		await prisma.verificationCode.create({
-			data: {
-				code,
-				userId: createdUser.id,
-			},
-		});
-
-		await sendEmail(
-			createdUser.email,
-			"Next Pizza / 📝 Подтверждение регистрации",
-			VerificationUserTemplate({
-				code,
-			}),
-		);
+		await sendVerificationCode(createdUser.id, createdUser.email);
 	} catch (err) {
 		console.log("Error [CREATE_USER]", err);
 		throw err;
