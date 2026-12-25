@@ -1,10 +1,11 @@
 import React from "react";
 
 interface Props {
+	userId: number;
 	code: string;
 }
 
-export const VerificationUserTemplate: React.FC<Props> = ({ code }) => (
+export const VerificationUserTemplate: React.FC<Props> = ({ userId, code }) => (
 	<div
 		style={{
 			fontFamily: "Arial, sans-serif",
@@ -48,7 +49,7 @@ export const VerificationUserTemplate: React.FC<Props> = ({ code }) => (
 
 			<div style={{ textAlign: "center", margin: "30px 0" }}>
 				<a
-					href={`http://localhost:3000/api/auth/verify?code=${code}`}
+					href={`http://localhost:3000/api/auth/verify?userId=${userId}&code=${code}`}
 					style={{
 						backgroundColor: "#28a745",
 						color: "#fff",
@@ -65,8 +66,10 @@ export const VerificationUserTemplate: React.FC<Props> = ({ code }) => (
 			<p style={{ fontSize: "14px", color: "#999", textAlign: "center" }}>
 				Якщо кнопка не працює, скопіюйте це посилання в браузер:
 				<br />
-				<a href={`http://localhost:3000/api/auth/verify?code=${code}`} style={{ color: "#007bff" }}>
-					http://localhost:3000/api/auth/verify?code={code}
+				<a
+					href={`http://localhost:3000/api/auth/verify?userId=${userId}&code=${code}`}
+					style={{ color: "#007bff" }}>
+					http://localhost:3000/api/auth/verify?userId={userId}&amp;code={code}
 				</a>
 			</p>
 		</div>
