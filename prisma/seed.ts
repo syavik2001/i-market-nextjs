@@ -2,6 +2,25 @@ import { prisma } from "./prisma-client";
 import { categories, _ingredients, products } from "./constants";
 import { Prisma } from "@prisma/client";
 import { hashSync } from "bcrypt";
+import { buildProductSearchFields } from "../shared/lib/search-text";
+
+// Search reads Product.searchName / searchNameEn, so they are filled once here,
+// after all products are created.
+async function fillProductSearchFields() {
+	const allProducts = await prisma.product.findMany({
+		select: { id: true, name: true, nameEn: true },
+	});
+
+	// One transaction: either every product gets its search fields or none does.
+	await prisma.$transaction(
+		allProducts.map((product) =>
+			prisma.product.update({
+				where: { id: product.id },
+				data: buildProductSearchFields(product.name, product.nameEn),
+			}),
+		),
+	);
+}
 
 const randomDecimalNumber = (min: number, max: number) => {
 	return Math.floor(Math.random() * (max - min) * 10 + min * 10) / 10;
@@ -164,6 +183,8 @@ async function up() {
 			},
 		},
 	});
+
+	await fillProductSearchFields();
 
 	await prisma.productItem.createMany({
 		data: [
